@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Counter dApp</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.min.js"></script>
+</head>
+<body>
+  <h1>Counter dApp (Sepolia)</h1>
+
+  <button id="connectBtn">MetaMask'a Bağlan</button>
+  <div id="account"></div>
+
+  <p>Güncel Değer: <span id="value">?</span></p>
+  <button id="getBtn">get()</button>
+  <button id="incBtn">increment()</button>
+  <button id="decBtn">decrement()</button>
+
+  <p>İşlem / Hata: <span id="status">-</span></p>
+
+  <script>
+    const CONTRACT_ADDRESS = "0x9F7b6E8c35e4A8E31D06BDdB0950E64d82444e99";  // Remix’ten aldığın adresi buraya yapıştır
+    const ABI = [[
+	{
+		"inputs": [],
+		"name": "decrement",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "increment",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "get",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	}
+]]; 
+
+    let provider, signer, contract;
+
+    async function connect() {
+      if (!window.ethereum) return setStatus("MetaMask bulunamadı.");
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+      document.getElementById('account').textContent =
+        "Hesap: " + await signer.getAddress();
+      setStatus("Bağlantı tamam.");
+    }
+
+    async function getValue() {
+      try {
+        const v = await contract.get();
+        document.getElementById('value').textContent = v.toString();
+        setStatus("get() OK");
+      } catch (e) { setStatus(e.message); }
+    }
+
+    async function inc() {
+      try {
+        const tx = await contract.increment();
+        setStatus("Gönderildi: " + tx.hash);
+        await tx.wait();
+        setStatus("Onaylandı");
+        getValue();
+      } catch (e) { setStatus(e.message); }
+    }
+
+    async function dec() {
+      try {
+        const tx = await contract.decrement();
+        setStatus("Gönderildi: " + tx.hash);
+        await tx.wait();
+        setStatus("Onaylandı");
+        getValue();
+      } catch (e) { setStatus(e.message); }
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    document.getElementById('connectBtn').onclick = connect;
+    document.getElementById('getBtn').onclick = getValue;
+    document.getElementById('incBtn').onclick = inc;
+    document.getElementById('decBtn').onclick = dec;
+  </script>
+</body>
+</html>
